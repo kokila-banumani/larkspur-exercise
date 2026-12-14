@@ -18,60 +18,6 @@ MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human ta
 
 TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
 EXTRA_TOOLS: List[Dict[str, Any]] = [
-     {
-                "name": "next_available_day",
-               "description": (
-                    "Call this only when the customer asks for the earliest date they can travel "
-                    "after a disruption. It needs the departure airport, arrival airport, disrupted "
-                    "travel date in YYYY-MM-DD format, and optionally the cabin. It searches "
-                    "forward from that date and returns the earliest date with an open seat, or "
-                    "states that no seat is available in the visible schedule. It does not hold "
-                    "or book anything."
-                ),
-               "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "origin": {
-                             "type": "string",
-                            "description": "Three-letter departure airport IATA code, such as DEN.",
-                        },
-                        "dest": {
-                            "type": "string",
-                            "description": "Three-letter arrival airport IATA code, such as BOI.",
-                        },
-                        "date": {
-                            "type": "string",
-                            "description": "Disrupted travel date in YYYY-MM-DD format.",
-                        },
-                        "cabin": {
-                            "type": "string",
-                             "enum": ["Y", "J"],
-                            "description": "Y for main cabin or J for first cabin. Defaults to Y.",
-                        },
-                    },
-                    "required": ["origin", "dest", "date"],
-                }
-    },
-    {
-                "name": "fare_rules",
-                "description": (
-                    "Look up published Larkspur Customer Commitment and fare-rules text when "
-                    "determining an entitlement or disruption-care rule. Call it for the "
-                    "handbook section or policy topic, such as care while waiting, refunds, "
-                    "or meal/hotel/ground reimbursement. It returns the matching text; it "
-                    "does not hold, book, or pay for anything."
-                ),
-                "input_schema": {
-                    "type": "object",
-                    "properties": {
-                        "section": {
-                            "type": "string",
-                            "description": "Handbook section number or title keywords.",
-                        },
-                    },
-                     "required": ["section"],
-                },
-    },
     {
                 "name": "seats_left",
                 "description": (
@@ -123,7 +69,6 @@ def seats_left(flight_no: str, date: str, cabin: str = "Y", pax_count: int = 1) 
 
 
 LOCAL_TOOLS: Dict[str, Any] = {
-    "next_available_day": next_available_day,
     "seats_left": seats_left,
 }         # ✏️ Build 2, step 2.1: the functions behind them
 
@@ -188,7 +133,7 @@ def run_agent(pnr: str, last_name: str, message: str) -> str:            # ✏�
 def tool_list() -> List[Dict[str, Any]]:                   # ✏️ Build 2, step 2.2
     """Given. Exactly what Claude is offered on every turn; run.py --show-tools
     prints this list."""
-    return build_tools() + EXTRA_TOOLS
+    return build_tools() + mcp_client.tools() + EXTRA_TOOLS
 
 
 # ──────────────────────────────────────────────────────────────────────────────
