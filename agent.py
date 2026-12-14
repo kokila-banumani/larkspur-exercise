@@ -37,7 +37,33 @@ EXTRA_TOOLS: List[Dict[str, Any]] = [
                     },
                     "required": ["flight_no", "date", "cabin", "pax_count"],
                 },
-    }
+    },
+    {
+        "name": "cause_in_plain_words",
+        "description": (
+            "Return the customer-friendly plain-language name for a disruption cause code, "
+            "in English or Spanish. Call it when the customer asks why their flight was "
+            "cancelled or delayed and needs wording they can understand and repeat. It needs "
+            "the cause_code that get_flight_status returned and an optional language (en for "
+            "English, es for Spanish; defaults to English)."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "cause_code": {
+                    "type": "string",
+                    "enum": ["WX", "ATC", "MX", "CREW", "SEC"],
+                    "description": "The cause code returned by get_flight_status.",
+                },
+                "lang": {
+                    "type": "string",
+                    "enum": ["en", "es"],
+                    "description": "Language for the label: en for English (default), es for Spanish.",
+                },
+            },
+            "required": ["cause_code"],
+        },
+    },
 ]   # ✏️ Build 2, step 2.1: schemas for the tools you add
 
 
@@ -68,8 +94,21 @@ def seats_left(flight_no: str, date: str, cabin: str = "Y", pax_count: int = 1) 
     }
 
 
+def _cause_in_plain_words(cause_code: str, lang: str = "en") -> str:
+    import json
+    from pathlib import Path
+    policy = json.loads(
+        (Path(__file__).parent / "data" / "americas" / "disruption_policy.json")
+        .read_text(encoding="utf-8")
+    )
+    labels = policy.get("cause_labels_customer", {})
+    entry = labels.get(cause_code, {})
+    return entry.get(lang) or entry.get("en") or cause_code
+
+
 LOCAL_TOOLS: Dict[str, Any] = {
     "seats_left": seats_left,
+    "cause_in_plain_words": _cause_in_plain_words,
 }         # ✏️ Build 2, step 2.1: the functions behind them
 
 
