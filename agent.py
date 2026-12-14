@@ -17,8 +17,115 @@ from support import (MODEL, SYSTEM_PROMPT, call_local, execute_tool, mcp_client,
 MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human takes over.
 
 TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
-EXTRA_TOOLS: List[Dict[str, Any]] = []   # ✏️ Build 2, step 2.1: schemas for the tools you add
-LOCAL_TOOLS: Dict[str, Any] = {}         # ✏️ Build 2, step 2.1: the functions behind them
+EXTRA_TOOLS: List[Dict[str, Any]] = [
+     {
+                "name": "next_available_day",
+               "description": (
+                    "Call this only when the customer asks for the earliest date they can travel "
+                    "after a disruption. It needs the departure airport, arrival airport, disrupted "
+                    "travel date in YYYY-MM-DD format, and optionally the cabin. It searches "
+                    "forward from that date and returns the earliest date with an open seat, or "
+                    "states that no seat is available in the visible schedule. It does not hold "
+                    "or book anything."
+                ),
+               "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "origin": {
+                             "type": "string",
+                            "description": "Three-letter departure airport IATA code, such as DEN.",
+                        },
+                        "dest": {
+                            "type": "string",
+                            "description": "Three-letter arrival airport IATA code, such as BOI.",
+                        },
+                        "date": {
+                            "type": "string",
+                            "description": "Disrupted travel date in YYYY-MM-DD format.",
+                        },
+                        "cabin": {
+                            "type": "string",
+                             "enum": ["Y", "J"],
+                            "description": "Y for main cabin or J for first cabin. Defaults to Y.",
+                        },
+                    },
+                    "required": ["origin", "dest", "date"],
+                }
+    },
+    {
+                "name": "fare_rules",
+                "description": (
+                    "Look up published Larkspur Customer Commitment and fare-rules text when "
+                    "determining an entitlement or disruption-care rule. Call it for the "
+                    "handbook section or policy topic, such as care while waiting, refunds, "
+                    "or meal/hotel/ground reimbursement. It returns the matching text; it "
+                    "does not hold, book, or pay for anything."
+                ),
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "section": {
+                            "type": "string",
+                            "description": "Handbook section number or title keywords.",
+                        },
+                    },
+                     "required": ["section"],
+                },
+    },
+    {
+                "name": "seats_left",
+                "description": (
+                    "Check whether enough seats remain for a customer party on a specific "
+                    "Larkspur flight. Call this when the customer asks whether their party "
+                    "has room on a particular flight, before holding a seat. It needs the "
+                    "flight number, local travel date, cabin, and party size. It returns the "
+                    "free-seat count and whether it is enough for the party. It does not hold or book."
+                ),
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "flight_no": {"type": "string", "description": "Flight number, such as LK402."},
+                        "date": {"type": "string", "description": "Local flight date in YYYY-MM-DD format."},
+                        "cabin": {"type": "string", "enum": ["Y", "J"], "description": "Y for main cabin or J for first cabin."},
+                        "pax_count": {"type": "integer", "minimum": 1, "description": "Number of passengers to check."},
+                    },
+                    "required": ["flight_no", "date", "cabin", "pax_count"],
+                },
+    }
+]   # ✏️ Build 2, step 2.1: schemas for the tools you add
+
+
+def seats_left(flight_no: str, date: str, cabin: str = "Y", pax_count: int = 1) -> Dict[str, Any]:
+    """Local adapter for the free-seat fields in support/mock_backend flights.csv."""
+    cabin = (cabin or "Y").upper()
+    if cabin not in ("Y", "J"):
+        return {"error": "cabin must be Y or J"}
+    if not isinstance(pax_count, int) or pax_count < 1:
+        return {"error": "pax_count must be a positive integer"}
+
+    flight = execute_tool("get_flight_status", {"flight_no": flight_no, "date": date})
+    if isinstance(flight, dict) and flight.get("error"):
+        return flight
+
+    seat_field = "seats_left_Y" if cabin == "Y" else "seats_left_J"
+    seats = flight.get(seat_field) if isinstance(flight, dict) else None
+    if seats is None:
+        return {"error": "No flight-row seat inventory was found"}
+
+    return {
+        "flight_no": flight_no,
+        "date": date,
+        "cabin": cabin,
+        "seats_available": seats,
+        "party_size": pax_count,
+        "enough_seats": seats >= pax_count,
+    }
+
+
+LOCAL_TOOLS: Dict[str, Any] = {
+    "next_available_day": next_available_day,
+    "seats_left": seats_left,
+}         # ✏️ Build 2, step 2.1: the functions behind them
 
 
 def text_of(response) -> str:
