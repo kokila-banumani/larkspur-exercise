@@ -157,7 +157,7 @@ def handle_departures_in_window(
             # Adjust column keys below to match the exact headers in your flights.csv
             row_origin = row.get("origin", "").strip().upper()
             row_date = row.get("date", "").strip()
-            row_dep_time = row.get("departure_time", "").strip()  # expects HH:MM (24-hr)
+            row_dep_time = row.get("sched_dep_local", "").strip()  # expects HH:MM (24-hr)
  
             if (
                 row_origin == airport
@@ -166,7 +166,7 @@ def handle_departures_in_window(
             ):
                 matches.append(row)
  
-    matches.sort(key=lambda r: r.get("departure_time", ""))
+    matches.sort(key=lambda r: r.get("sched_dep_local", ""))
  
     return {
         "airport": airport,
