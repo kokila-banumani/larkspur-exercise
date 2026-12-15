@@ -51,6 +51,38 @@ EXTRA_TOOLS: List[Dict[str, Any]] = [
         },
     },
     {
+        "name": "care_entitlements",
+        "description": (
+            "Look up what meal credit, hotel, and ground transport Larkspur owes this customer "
+            "while they wait. Call this after check_policy has returned a policy_row_id. "
+            "Pass is_overnight to get a definitive hotel answer; omit wait_minutes_for_alternative "
+            "if the customer has not yet chosen a new flight and the tool will return meal as conditional."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "policy_row_id": {
+                    "type": "string",
+                    "description": "The policy_row_id returned by check_policy (e.g. CON-B3).",
+                },
+                "is_overnight": {
+                    "type": "boolean",
+                    "description": "True if the disruption forces the customer to wait past midnight away from home.",
+                },
+                "loyalty_tier": {
+                    "type": "string",
+                    "enum": ["Basic", "Member", "Silver", "Gold", "Summit"],
+                    "description": "From lookup_booking; determines meal bonus and Summit courtesy overrides.",
+                },
+                "wait_minutes_for_alternative": {
+                    "type": "integer",
+                    "description": "Minutes between now and the chosen alternative departure. Used only for conditional meal rows; omit if no alternative chosen yet.",
+                },
+            },
+            "required": ["policy_row_id", "is_overnight", "loyalty_tier"],
+        },
+    },
+    {
                 "name": "seats_left",
                 "description": (
                     "Check whether enough seats remain for a customer party on a specific "
