@@ -7,7 +7,7 @@ Does:
 Number:61,706 to 64,120 tokens in, total of the five tickets.
 Safety check:
 Next:
-Still broken:
+Still broken: nothing watches tone — the agent resolves abusive messages calmly with no gate
 Lever: <cost | speed | intelligence>
 
 ## Priya asked
