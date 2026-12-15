@@ -2,12 +2,12 @@
 
 Six lines and a lever. Your words. The last two are scored.
 
-Built:
-Does:
-Number:61,706 to 64,120 tokens in, total of the five tickets.
-Safety check:
-Next:
-Still broken: nothing watches tone — the agent resolves abusive messages calmly with no gate
+Built: a disruption-care chat agent for Larkspur Airlines
+Does: Display list of flights, show booking status, find alternate flights
+Number: 3,365 tokens per turn, 13 tools, 1 run
+Safety check: should not use abuse words
+Next: Adding custom tools
+Still broken: no tone detection
 Lever: cost
 
 ## Priya asked
