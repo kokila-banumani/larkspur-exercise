@@ -19,6 +19,38 @@ MAX_TOOL_CALLS = 8  # Larkspur's own build capped the loop here; then a human ta
 TONE_ADDENDUM = ""                       # ✏️ Build 4, step 4.1, intelligence goal
 EXTRA_TOOLS: List[Dict[str, Any]] = [
     {
+        "name": "departures_in_window",
+        "description": (
+            "Find flights departing from a specific airport on a given date within a "
+            "departure time window. Call this when a customer asks what flights are leaving "
+            "an airport during a specific period (such as 'this afternoon', 'after 2 PM', "
+            "or between two times). Requires the origin airport code, travel date, and "
+            "start/end departure times. Returns matching flights from the schedule."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "airport": {
+                    "type": "string",
+                    "description": "3-letter IATA origin airport code (e.g., 'DEN' for Denver).",
+                },
+                "date": {
+                    "type": "string",
+                    "description": "Departure date in YYYY-MM-DD format.",
+                },
+                "start_time": {
+                    "type": "string",
+                    "description": "Earliest departure time in 24-hour HH:MM format (e.g., '12:00').",
+                },
+                "end_time": {
+                    "type": "string",
+                    "description": "Latest departure time in 24-hour HH:MM format (e.g., '17:59').",
+                },
+            },
+            "required": ["airport", "date", "start_time", "end_time"],
+        },
+    },
+    {
                 "name": "seats_left",
                 "description": (
                     "Check whether enough seats remain for a customer party on a specific "
@@ -105,10 +137,49 @@ def _cause_in_plain_words(cause_code: str, lang: str = "en") -> str:
     entry = labels.get(cause_code, {})
     return entry.get(lang) or entry.get("en") or cause_code
 
+from pathlib import Path
+import csv
+DEFAULT_FLIGHTS_CSV = Path(__file__).resolve().parent / "data" / "americas" / "flights.csv"
+ 
+def handle_departures_in_window(
+    airport: str,
+    date: str,
+    start_time: str,
+    end_time: str,
+    csv_path: str | Path = DEFAULT_FLIGHTS_CSV,
+) -> dict:
+    airport = airport.strip().upper()
+    matches = []
+ 
+    with Path(csv_path).open(mode="r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            # Adjust column keys below to match the exact headers in your flights.csv
+            row_origin = row.get("origin", "").strip().upper()
+            row_date = row.get("date", "").strip()
+            row_dep_time = row.get("departure_time", "").strip()  # expects HH:MM (24-hr)
+ 
+            if (
+                row_origin == airport
+                and row_date == date
+                and start_time <= row_dep_time <= end_time
+            ):
+                matches.append(row)
+ 
+    matches.sort(key=lambda r: r.get("departure_time", ""))
+ 
+    return {
+        "airport": airport,
+        "date": date,
+        "window": f"{start_time} - {end_time}",
+        "count": len(matches),
+        "flights": matches,
+    }
 
 LOCAL_TOOLS: Dict[str, Any] = {
     "seats_left": seats_left,
     "cause_in_plain_words": _cause_in_plain_words,
+    "departures_in_window":handle_departures_in_window
 }         # ✏️ Build 2, step 2.1: the functions behind them
 
 
