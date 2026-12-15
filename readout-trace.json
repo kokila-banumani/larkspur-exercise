@@ -1,11 +1,15 @@
 {
-  "turns": 4,
-  "tool_calls": 4,
+  "turns": 5,
+  "tool_calls": 8,
   "tool_names": [
     "lookup_booking",
     "get_flight_status",
+    "next_available_day",
     "check_policy",
-    "cause_in_plain_words"
+    "search_alternatives",
+    "seats_left",
+    "seats_left",
+    "seats_left"
   ],
   "saw_thinking": true,
   "used_format": false,
@@ -13,11 +17,11 @@
   "streamed": false,
   "deltas_seen": 0,
   "tokens": {
-    "input": 19819,
-    "output": 1075,
+    "input": 27369,
+    "output": 1620,
     "cache_read": 0,
     "cache_write": 0
   },
   "cache_hit_ratio": null,
-  "elapsed": 10.3
+  "elapsed": 18.4
 }
