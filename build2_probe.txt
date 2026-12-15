@@ -1,3 +1,3 @@
-K7PQ2M
-Marchetti
-Which is the earliest date I can fly, and is there room for three passengers on an alternative flight?
+[booking code] K7PQ2M
+[last name] Marchetti
+[the question] My flight was cancelled and I'm on a Main fare. Why don't I get a hotel voucher?
